@@ -9,6 +9,8 @@ import MultiForm from './components/MultiForm'
 import AdminPage from './components/AdminPage'
 import TestForm from './components/TestForm'
 import {BrowserRouter as Router, Routes, Route} from 'react-router-dom'
+import {ThemeProvider} from './contexts/ThemeProvider'
+import {CartContetx} from './contexts/CartContetx'
 
 function App() {
   return (

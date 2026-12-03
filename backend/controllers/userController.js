@@ -1,6 +1,30 @@
 import userModel from '../models/userModel.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import multer from 'multer';
+
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, 'public/images/');  // A fájlok a public/images mappába kerüljenek
+    },
+    filename: function (req, file, cb) {
+        cb(null, Date.now() + '-' + file.originalname); // A fájl neve az aktuális timestamp + eredeti fájlnév lesz
+    }
+});
+
+const upload = multer({ storage: storage });
+
+function runSingleUpload(req, res, fieldName) {
+    return new Promise((resolve, reject) => {
+        upload.single(fieldName)(req, res, (err) => {
+            if (err) {
+                return reject(err);
+            }
+            resolve(req.file || null);
+        });
+    });
+}
+
 
 const UserController = {
     // Összes felhasználó lekérése
@@ -30,15 +54,41 @@ const UserController = {
         }
     },
 
+    // Profil lekérése
+    async getProfile(req, res) {
+        const userId = req.user.id; // A middleware által hozzáadott user objektum
+        try {
+            const user = await userModel.getById(userId);
+            const { password, ...userWithoutPassword } = user; // Jelszó eltávolítása a válaszból
+            if (user) {
+                res.json(userWithoutPassword);
+            } else {
+                res.status(404).json({ error: 'Nincs ilyen felhasználó' });
+            }
+        } catch (error) {
+            console.error('Error fetching user profile:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
+        }
+    },
+
     // Új felhasználó hozzáadása
     async create(req, res) {
-        const { email, password, name, phone, profileimage } = req.body;
+        //multer middleware használata a profilkép feltöltéséhez
+        console.log(req.file);
+
+        const { email, password, name, phone} = req.body;
+        const profileimage = req.file ? req.file.filename : null; // Ha van feltöltött fájl, akkor a fájl neve, különben null
+        
+        console.log('Creating user with data:', { email, password, name, phone, profileimage }); // Debugging log
+        if (!email || !password || !name ) {
+            return res.status(400).json({ error: 'Hiányzó mezők' });
+        }
+        const hashedPassword = await bcrypt.hash(password, 10); // Jelszó hash-elése 60 charakter hosszúra
         try {
-            const hashedPassword = await bcrypt.hash(password, 10); // Javítva: bekerült a try blokkba
             const newUser = await userModel.create({ email, password: hashedPassword, name, phone, profileimage });
             res.status(201).json(newUser);
         } catch (error) {
-            if (error.code === 'ER_DUP_ENTRY') {
+            if(error.code === 'ER_DUP_ENTRY') {
                 res.status(400).json({ error: 'Ez az email cím már létezik' });
                 return;
             }
@@ -50,12 +100,14 @@ const UserController = {
     // Login
     async login(req, res) {
         const { email, password } = req.body;
+        console.log(req.body);
         try {
             const user = await userModel.getByEmail(email);
             if (!user) {
                 res.status(404).json({ error: 'Nincs ilyen felhasználó' });
                 return;
             }
+            console.log('User found:', user); // Debugging log
             const isMatch = await bcrypt.compare(password, user.password);
             if (!isMatch) {
                 res.status(401).json({ error: 'Hibás jelszó' });
@@ -67,20 +119,21 @@ const UserController = {
             const refreshToken = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
 
             res.cookie('refreshToken', refreshToken, {
-                httpOnly: true,
-                secure: false,
-                sameSite: 'Strict',
-                maxAge: 7 * 24 * 60 * 60 * 1000
+                httpOnly: true, // Csak a szerver férhet hozzá, nem a kliens oldali JavaScript
+                secure: false, // Csak HTTPS-en keresztül küldhető
+              //  sameSite: 'strict', // CSRF elleni védelem (Cross-Site Request Forgery)
+                sameSite: 'lax', // A cookie-t a böngésző minden kérésekor elküldi, de a harmadik fél oldalakról érkező kérések esetén nem
+                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 nap
             });
 
             res.cookie('accessToken', accessToken, {
                 httpOnly: true,
                 secure: false,
-                sameSite: 'Strict',
-                maxAge: 10 * 60 * 1000
+                sameSite: 'lax',
+                maxAge: 10 * 60 * 1000 // 10 perc
             });
 
-            res.json({ message: 'Sikeres bejelentkezés', accessToken });
+            res.json({ message: 'Sikeres bejelentkezés'});
         } catch (error) {
             console.error('Error during login:', error);
             res.status(500).json({ error: 'Internal Server Error' });
@@ -88,36 +141,33 @@ const UserController = {
     },
 
     async refreshToken(req, res) {
+        console.log('Refresh token request received',req.cookies);
         const refreshToken = req.cookies.refreshToken;
         if (!refreshToken) {
-            return res.status(401).json({ error: 'Nincs frissítő token' });
+            return res.status(401).json({ error: 'Nincs frissítő token' }); //401 Unauthorized
         }
         
         jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, user) => {
             if (err) {
-                return res.status(403).json({ error: 'Érvénytelen frissítő token' });
+                return res.status(401).json({ error: 'Érvénytelen frissítő token' }); //401 Unauthorized
             }
-            const newAccessToken = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_ACCESS_SECRET, { expiresIn: '10m' });
-            
-            // Javítva: az accessToken sütit is frissíti
-            res.cookie('accessToken', newAccessToken, {
+          const newAccessToken = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_ACCESS_SECRET, { expiresIn: '10m' });
+
+          res.cookie('accessToken', newAccessToken, {
                 httpOnly: true,
                 secure: false,
-                sameSite: 'Strict',
-                maxAge: 10 * 60 * 1000
+                sameSite: 'strict',
+                maxAge: 10 * 60 * 1000 // 10 perc
             });
-
-            res.json({ accessToken: newAccessToken });
+        res.json({ "message": "Sikeres token frissítés" });
         });
     },
-
     async logout(req, res) {
-        res.clearCookie('refreshToken', { 
-            httpOnly: true, 
-            secure: false, 
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: false,
             sameSite: 'Strict'
         });
-
         res.clearCookie('accessToken', {
             httpOnly: true,
             secure: false,

@@ -1,41 +1,37 @@
-import pool from "../config/db.js";
+import pool from '../config/db.js';
 
 const UserModel = {
-    // Összes felhasználó lekérése az adatbázisból
-    async getAll() {
-        const [rows] = await pool.query('SELECT * FROM users');
-        return rows;
-    },
+  // Összes felhasználó lekérése az adatbázisból
+  async getAll() {
+    const [rows] = await pool.query('SELECT * FROM users');
+    return rows;
+  },
 
     // Felhasználó lekérése ID alapján
     async getById(id) {
-        const [rows] = await pool.query(
-            'SELECT * FROM users WHERE id = ?', [id]
-        );
-        return rows[0];
-    },
+    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [id]);
+    return rows[0];
+  },
 
     // Új felhasználó hozzáadása
     async create(user) {
-        // Javítva: elfogadja a profileimage és a profilimage nevet is
-        const { email, password, name, phone, profileimage, profilimage } = user;
-        const [result] = await pool.query(
-            'INSERT INTO users (email, password, name, phone, profilimage) VALUES (?, ?, ?, ?, ?)',
-            [email, password, name, phone ?? null, profilimage ?? profileimage ?? null]
-        );
-        return { id: result.insertId, ...user };
-    },
+    const {email, password, name, phone, profileimage } = user;
+    const [result] = await pool.query('INSERT INTO users ( email, password, name, phone, profileimage) VALUES (?, ?, ?, ?, ?)', [email, password, name, phone, profileimage]);
+    return { id: result.insertId, ...user };
+  },
 
     // Felhasználó lekérése email alapján
     async getByEmail(email) {
-        const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
-        return rows[0];
-    },
+    const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+    return rows[0];    
+  },
 
-    // Javítva: valódi SQL frissítés a res.json helyett
+    // lastlogin frissítése
     async updateLastLogin(id) {
-        await pool.query('UPDATE users SET lastlogin = NOW() WHERE id = ?', [id]);
-    }
-};
+    const [result] = await pool.query('UPDATE users SET lastlogin = NOW() WHERE id = ?', [id]);
+    return result.affectedRows > 0;
+  }
+
+}
 
 export default UserModel;

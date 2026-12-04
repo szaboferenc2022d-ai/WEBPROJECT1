@@ -10,6 +10,13 @@ var router = express.Router();
 router.get('/profile', authenticateToken, userController.getProfile); // Profil lekérése
 
 
+router.put('/profile', authenticateToken, singleUpload('profilkep', {
+    folder: 'images',
+    prefix: 'profil',
+    maxSize: 2 * 1024 * 1024, // 2 MB
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp']
+}), userController.update); // Profil frissítése
+
 router.get('/', userController.getAll); // Összes felhasználó lekérése
 router.get('/test', authenticateToken, userController.test); // Test endpoint
 router.post('/refresh-token', userController.refreshToken); // Refresh token endpoint

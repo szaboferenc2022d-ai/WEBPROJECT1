@@ -1,5 +1,4 @@
 import {NavLink} from 'react-router-dom'
-import './Navbar.css'
 
 export default function Navbar() {
     return (
@@ -11,6 +10,7 @@ export default function Navbar() {
             <NavLink to="/multi-form">MultiForm</NavLink>
             <NavLink to="/admin">Admin</NavLink>
             <NavLink to="/test">TestForm</NavLink>
+            <NavLink to="/profile">User Profile</NavLink>
         </nav>
     )
 }

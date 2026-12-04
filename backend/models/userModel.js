@@ -26,6 +26,16 @@ const UserModel = {
         return { id: result.insertId, ...user };
     },
 
+    //Felhasználó Frissítése ID alapján
+    async update(id, user) {
+        const { email, password, name, phone, profileimage, profilimage } = user;
+        await pool.query(
+            'UPDATE users SET email = ?, password = ?, name = ?, phone = ?, profilimage = ? WHERE id = ?',
+            [email, password, name, phone ?? null, profilimage ?? profileimage ?? null, id]
+        );
+        return { id, ...user };
+    },
+
     // Felhasználó lekérése email alapján
     async getByEmail(email) {
         const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);

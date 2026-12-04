@@ -4,7 +4,7 @@ import axios from 'axios';
 const api = axios.create({  
     baseURL: 'http://localhost:3000',
     timeout: 5000,
-    headers: { 'Content-Type': 'application/json' },
+    //headers: { 'Content-Type': 'application/json' },
     withCredentials: true, // Engedélyezi a cookie-k küldését a kérésekkel
 });
 
@@ -25,7 +25,7 @@ api.interceptors.response.use(
             try {
                 // Meghívjuk a refresh tokent a szerveren
                 // A böngésző a withCredentials miatt automatikusan csatolja a refresh token sütit is!
-                await axios.post('http://localhost:3000/api/auth/refresh-token', {}, {
+                await axios.post('http://localhost:3000/users/refresh-token', {}, {
                     withCredentials: true
                 });
 

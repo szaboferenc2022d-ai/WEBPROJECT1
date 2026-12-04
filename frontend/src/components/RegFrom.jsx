@@ -14,7 +14,10 @@ export default function RegForm() {
     const [message, setMessage] = useState(null);
 
     const handleChange = (e) => {
-        setFormData({ ...formdata, [e.target.name]: e.target.value });
+        setFormData({
+            ...formdata,
+            [e.target.name]: e.target.type === 'file' ? e.target.files?.[0] : e.target.value
+        });
     };
 
     const handleSubmit = async (e) => {
@@ -25,7 +28,17 @@ export default function RegForm() {
             return;
         }
         try {
-            const response = await api.post('/users/', formdata); //backend route: /users/
+            const form = new FormData();
+            form.append('email', formdata.email);
+            form.append('password', formdata.password);
+            form.append('name', formdata.name);
+            form.append('phone', formdata.phone);
+            if (formdata.profileimage) {
+                form.append('profilkep', formdata.profileimage);
+            }
+            const response = await api.post('/users/register', form, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
             console.log('Registration successful:', response.data);
             setMessage('Sikeres regisztráció');
             setError(null);

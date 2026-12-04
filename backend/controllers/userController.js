@@ -59,8 +59,8 @@ const UserController = {
         const userId = req.user.id; // A middleware által hozzáadott user objektum
         try {
             const user = await userModel.getById(userId);
-            const { password, ...userWithoutPassword } = user; // Jelszó eltávolítása a válaszból
             if (user) {
+                const { password, ...userWithoutPassword } = user; // Jelszó eltávolítása a válaszból
                 res.json(userWithoutPassword);
             } else {
                 res.status(404).json({ error: 'Nincs ilyen felhasználó' });
@@ -70,6 +70,32 @@ const UserController = {
             res.status(500).json({ error: 'Internal Server Error' });
         }
     },
+
+    // Felhasználó Frissítése ID alapján
+    async update(req, res) {
+        const id = req.user.id; // A felhasználó ID-je a tokenből származik
+        const { email, password, name, phone } = req.body;
+        const profileimage = req.file ? req.file.filename : null; // Ha van feltöltött fájl, akkor a fájl neve, különben null        
+        try{
+            const updateData = {
+                ...(email !== undefined && { email }),
+                ...(password !== undefined && password !== '' && { password: await bcrypt.hash(password, 10) }),
+                ...(name !== undefined && { name }),
+                ...(phone !== undefined && { phone }),
+                ...(req.file && { profileimage })
+            };
+            const isUpdate = await userModel.update(id, updateData);
+            if (isUpdate) {
+                res.json({ message: 'Felhasználó frissítve' });
+            } else {
+                res.status(404).json({ error: 'Nincs ilyen felhasználó' });
+            }
+        } catch (error) {
+            console.error('Error updating user:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
+        }
+    },
+
 
     // Új felhasználó hozzáadása
     async create(req, res) {

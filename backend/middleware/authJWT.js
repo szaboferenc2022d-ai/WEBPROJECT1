@@ -15,7 +15,8 @@ export function authenticateToken(req, res, next) {
 
     jwt.verify(token, process.env.JWT_ACCESS_SECRET, (err, user) => {
         if (err) {
-            return res.status(403).json({ error: 'Érvénytelen token' });
+            const status = err.name === 'TokenExpiredError' ? 401 : 403;
+            return res.status(status).json({ error: 'Érvénytelen token' });
         }
         req.user = user;
         next();

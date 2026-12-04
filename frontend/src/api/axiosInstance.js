@@ -16,10 +16,11 @@ api.interceptors.response.use(
     },
     async (error) => {
         const originalRequest = error.config;
+        const isLoginRequest = originalRequest?.url?.includes('/users/login');
 
         // Ellenőrizzük, hogy 401-es (Unauthorized) hibát kaptunk-e, 
         // és hogy ezt a kérést még nem próbáltuk-e meg újrafrissíteni (_retry flag)
-        if (error.response && error.response.status === 401 && !originalRequest._retry) {
+        if (error.response?.status === 401 && !isLoginRequest && originalRequest && !originalRequest._retry) {
             originalRequest._retry = true; // Beállítjuk, hogy elkerüljük a végtelen hurok (loop) veszélyét
 
             try {

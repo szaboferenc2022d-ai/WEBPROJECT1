@@ -126,14 +126,12 @@ const UserController = {
     // Login
     async login(req, res) {
         const { email, password } = req.body;
-        console.log(req.body);
         try {
             const user = await userModel.getByEmail(email);
             if (!user) {
                 res.status(404).json({ error: 'Nincs ilyen felhasználó' });
                 return;
             }
-            console.log('User found:', user); // Debugging log
             const isMatch = await bcrypt.compare(password, user.password);
             if (!isMatch) {
                 res.status(401).json({ error: 'Hibás jelszó' });
@@ -167,7 +165,6 @@ const UserController = {
     },
 
     async refreshToken(req, res) {
-        console.log('Refresh token request received',req.cookies);
         const refreshToken = req.cookies.refreshToken;
         if (!refreshToken) {
             return res.status(401).json({ error: 'Nincs frissítő token' }); //401 Unauthorized
@@ -182,22 +179,22 @@ const UserController = {
           res.cookie('accessToken', newAccessToken, {
                 httpOnly: true,
                 secure: false,
-                sameSite: 'strict',
+                sameSite: 'lax',
                 maxAge: 10 * 60 * 1000 // 10 perc
             });
-        res.json({ "message": "Sikeres token frissítés" });
+          res.json({ message: 'Sikeres token frissítés' });
         });
     },
     async logout(req, res) {
         res.clearCookie('refreshToken', {
             httpOnly: true,
             secure: false,
-            sameSite: 'Strict'
+            sameSite: 'lax'
         });
         res.clearCookie('accessToken', {
             httpOnly: true,
             secure: false,
-            sameSite: 'Strict'
+            sameSite: 'lax'
         });
         res.json({ message: 'Sikeres kijelentkezés' });
     },

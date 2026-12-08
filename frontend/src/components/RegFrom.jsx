@@ -44,12 +44,7 @@ export default function RegForm() {
             setError(null);
         } catch (error) {
             console.error('Registration failed:', error.response ? error.response.data : error.message);
-            if(error.response.status === 400) {
-                setError('Ez az email cím már létezik!');
-                setMessage(null);
-                return;
-            }
-            setError('Sikertelen regisztráció'+error.response.error);
+            setError(error.response?.data?.error || 'Sikertelen regisztráció. Ellenőrizd a backend kapcsolatot.');
             setMessage(null);
         }
     };

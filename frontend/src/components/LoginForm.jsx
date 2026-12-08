@@ -22,7 +22,7 @@ export default function LoginForm() {
             setError(null);
         } catch (error) {
             console.error('Login failed:', error.response ? error.response.data : error.message);
-            setError('Sikertelen bejelentkezés');
+            setError(error.response?.data?.error || 'Sikertelen bejelentkezés. Ellenőrizd a backend kapcsolatot.');
             setMessage(null);
         }
     };

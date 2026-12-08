@@ -2,6 +2,7 @@ import userModel from '../models/userModel.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
+import { timingSafeEqual } from 'node:crypto';
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -25,6 +26,11 @@ function runSingleUpload(req, res, fieldName) {
     });
 }
 
+function compareLegacyPassword(password, storedPassword) {
+    const provided = Buffer.from(password);
+    const stored = Buffer.from(storedPassword);
+    return provided.length === stored.length && timingSafeEqual(provided, stored);
+}
 
 const UserController = {
     // Összes felhasználó lekérése
@@ -99,20 +105,21 @@ const UserController = {
 
     // Új felhasználó hozzáadása
     async create(req, res) {
-        //multer middleware használata a profilkép feltöltéséhez
-        console.log(req.file);
-
-        const { email, password, name, phone} = req.body;
-        const profileimage = req.file ? req.file.filename : null; // Ha van feltöltött fájl, akkor a fájl neve, különben null
-        
-        console.log('Creating user with data:', { email, password, name, phone, profileimage }); // Debugging log
+        const { email, password, name, phone } = req.body;
+        const profileimage = req.file ? req.file.filename : null;
         if (!email || !password || !name ) {
             return res.status(400).json({ error: 'Hiányzó mezők' });
         }
-        const hashedPassword = await bcrypt.hash(password, 10); // Jelszó hash-elése 60 charakter hosszúra
         try {
+            const hashedPassword = await bcrypt.hash(password, 10);
             const newUser = await userModel.create({ email, password: hashedPassword, name, phone, profileimage });
-            res.status(201).json(newUser);
+            res.status(201).json({
+                id: newUser.id,
+                email: newUser.email,
+                name: newUser.name,
+                phone: newUser.phone,
+                profileimage: newUser.profileimage
+            });
         } catch (error) {
             if(error.code === 'ER_DUP_ENTRY') {
                 res.status(400).json({ error: 'Ez az email cím már létezik' });
@@ -125,17 +132,27 @@ const UserController = {
 
     // Login
     async login(req, res) {
-        const { email, password } = req.body;
+        const { email, password } = req.body ?? {};
+        if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+            return res.status(400).json({ error: 'Email és jelszó megadása kötelező' });
+        }
+
         try {
             const user = await userModel.getByEmail(email);
             if (!user) {
                 res.status(404).json({ error: 'Nincs ilyen felhasználó' });
                 return;
             }
-            const isMatch = await bcrypt.compare(password, user.password);
+            const hasBcryptHash = /^\$2[aby]\$\d{2}\$/.test(user.password);
+            const isMatch = hasBcryptHash
+                ? await bcrypt.compare(password, user.password)
+                : compareLegacyPassword(password, user.password);
             if (!isMatch) {
                 res.status(401).json({ error: 'Hibás jelszó' });
                 return;
+            }
+            if (!hasBcryptHash) {
+                await userModel.updatePassword(user.id, await bcrypt.hash(password, 10));
             }
             await userModel.updateLastLogin(user.id); // lastlogin frissítése
 

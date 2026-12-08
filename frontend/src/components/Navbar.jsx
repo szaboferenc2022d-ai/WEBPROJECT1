@@ -10,7 +10,7 @@ export default function Navbar() {
             <NavLink to="/multi-form">MultiForm</NavLink>
             <NavLink to="/admin">Admin</NavLink>
             <NavLink to="/test">TestForm</NavLink>
-            <NavLink to="/profile">User Profile</NavLink>
+            <NavLink to="/usersprofile">Adatok</NavLink>
         </nav>
     )
 }

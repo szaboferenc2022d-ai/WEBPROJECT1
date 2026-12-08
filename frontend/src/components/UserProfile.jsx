@@ -1,6 +1,6 @@
 //User profil megjelenítése
-import {useState, useEffect} from 'react';
 import axiosInstance from '../api/axiosInstance';
+import {useState, useEffect} from 'react';
 
 export default function UserProfile() {
     const [user, setUser] = useState(null);
@@ -25,7 +25,7 @@ export default function UserProfile() {
     return (
         <div>
             <h2>User Profile</h2>
-            <img src={`/images/${user.profileImage}`} alt="Profile" width="150" />
+            <img src={`http://localhost:3000/images/${user.profileimage}`} alt="Profile" width="150" />
             <p><strong>ID:</strong> {user.id}</p>
             <p><strong>Email:</strong> {user.email}</p>
             <p><strong>Role:</strong> {user.role}</p>

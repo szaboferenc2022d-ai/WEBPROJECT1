@@ -28,7 +28,7 @@ function App() {
             <Route path="/multi-form" element={<MultiForm />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/test" element={<TestForm />} />
-            <Route path="/profile" element={<UserProfile />} />
+            <Route path="/usersprofile" element={<UserProfile />} />
           </Routes>
           <Footer />
         </Router>

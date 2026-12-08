@@ -17,10 +17,9 @@ const UserModel = {
 
     // Új felhasználó hozzáadása
     async create(user) {
-        // Javítva: elfogadja a profileimage és a profilimage nevet is
         const { email, password, name, phone, profileimage, profilimage } = user;
         const [result] = await pool.query(
-            'INSERT INTO users (email, password, name, phone, profilimage) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO users (email, password, name, phone, profileimage) VALUES (?, ?, ?, ?, ?)',
             [email, password, name, phone ?? null, profilimage ?? profileimage ?? null]
         );
         return { id: result.insertId, ...user };
@@ -30,7 +29,7 @@ const UserModel = {
     async update(id, user) {
         const { email, password, name, phone, profileimage, profilimage } = user;
         await pool.query(
-            'UPDATE users SET email = ?, password = ?, name = ?, phone = ?, profilimage = ? WHERE id = ?',
+            'UPDATE users SET email = ?, password = ?, name = ?, phone = ?, profileimage = ? WHERE id = ?',
             [email, password, name, phone ?? null, profilimage ?? profileimage ?? null, id]
         );
         return { id, ...user };
@@ -40,6 +39,10 @@ const UserModel = {
     async getByEmail(email) {
         const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
         return rows[0];
+    },
+
+    async updatePassword(id, password) {
+        await pool.query('UPDATE users SET password = ? WHERE id = ?', [password, id]);
     },
 
     // Javítva: valódi SQL frissítés a res.json helyett

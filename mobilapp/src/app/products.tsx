@@ -1,13 +1,73 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text, SafeAreaView, View, FlatList, Image, useColorScheme } from 'react-native';
+//import Constants from 'expo-constants';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+const Products_URL = 'https://dummyjson.com/products?limit=20';
 
-export default function Products() {
+type Product = {
+  id: number;
+  title: string;
+  price: number;
+  thumbnail: string;
+};
+
+export default function ProductsScreen() {
+  const scheme = useColorScheme();
+  const isDark = scheme === 'dark';
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await axios.get(Products_URL);
+        setProducts(response.data.products);
+      } catch (error) {
+        console.error('Error fetching products:', error);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="title">Products Screen</ThemedText>
-    </ThemedView>
+    <SafeAreaView style={{ flex: 1}}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000000' : '#ffffff' },
+        ]}
+        >
+      <Text style={[styles.title, { color: isDark ? '#ffffff' : '#000000' }]}>
+        Termékek
+      </Text>
+      <FlatList
+        data={products}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => (
+          <View
+            style={{
+              padding: 10,
+              borderBottomWidth: 1,
+              borderBottomColor: isDark ? '#ffffff' : '#000000',
+            }}
+          >
+            <Text style={{ color: isDark ? '#ffffff' : '#000000' }}>  
+              {item.title}
+            </Text>
+            <Text style={{ color: isDark ? '#ffffff' : '#000000' }}>
+              Ár: ${item.price}
+            </Text>
+            <Image
+              source={{ uri: item.thumbnail }}
+              alt={item.title}
+              style={{ width: 100, height: 100 }}
+            />
+          </View>
+        )}
+      />
+    </View>
+    </SafeAreaView>
   );
 }
 
@@ -16,5 +76,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
   },
 });

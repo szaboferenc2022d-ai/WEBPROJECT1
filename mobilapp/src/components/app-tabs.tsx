@@ -39,6 +39,15 @@ export default function AppTabs() {
           renderingMode="template"
         />
       </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="imagegallery">
+        <NativeTabs.Trigger.Label>Képgaléria</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf="photo"
+          md="photo_library"
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

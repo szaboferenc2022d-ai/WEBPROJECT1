@@ -1,4 +1,5 @@
-import { StyleSheet, Text, SafeAreaView, View, FlatList, Image, useColorScheme } from 'react-native';
+import { StyleSheet, Text, View, FlatList, Image, useColorScheme } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 //import Constants from 'expo-constants';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -10,6 +11,7 @@ type Product = {
   title: string;
   price: number;
   thumbnail: string;
+  description: string;
 };
 
 export default function ProductsScreen() {
@@ -31,14 +33,14 @@ export default function ProductsScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1}}>
+    <SafeAreaView style={{ flex: 1 }}>
       <View
         style={[
           styles.container,
           { backgroundColor: isDark ? '#000000' : '#ffffff' },
         ]}
         >
-      <Text style={[styles.title, { color: isDark ? '#ffffff' : '#000000' }]}>
+      <Text style={[styles.title, { color: isDark ? '#ffffff' : '#000000', fontSize: 30, marginBottom: 20 }]}>
         Termékek
       </Text>
       <FlatList
@@ -52,17 +54,20 @@ export default function ProductsScreen() {
               borderBottomColor: isDark ? '#ffffff' : '#000000',
             }}
           >
-            <Text style={{ color: isDark ? '#ffffff' : '#000000' }}>  
+            <Text style={{ color: isDark ? '#ffffff' : '#000000', fontSize: 18, fontWeight: 'bold' }}>  
               {item.title}
             </Text>
-            <Text style={{ color: isDark ? '#ffffff' : '#000000' }}>
-              Ár: ${item.price}
+            <Text style={{ color: isDark ? '#ffffff' : '#000000', fontSize: 14, marginBottom: 5 }}>
+              {item.description}
             </Text>
             <Image
               source={{ uri: item.thumbnail }}
               alt={item.title}
-              style={{ width: 100, height: 100 }}
+              style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 5 }}
             />
+            <Text style={{ color: isDark ? '#ffffff' : '#000000', fontSize: 16 }}>
+              Ár: ${item.price}
+            </Text>
           </View>
         )}
       />
